@@ -1,0 +1,166 @@
+-- MM2 STYLE SYSTEM (FOR YOUR OWN GAME)
+-- Place inside StarterPlayerScripts
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+--========================
+-- CREATE ROLE DATA
+--========================
+
+local roles = {"Innocent","Sheriff","Murderer"}
+
+local function setupPlayer(plr)
+
+	if not plr:FindFirstChild("RoleData") then
+
+		local folder = Instance.new("Folder")
+		folder.Name = "RoleData"
+		folder.Parent = plr
+
+		local role = Instance.new("StringValue")
+		role.Name = "Role"
+		role.Parent = folder
+
+		role.Value = roles[math.random(1,#roles)]
+	end
+
+end
+
+for _,plr in pairs(Players:GetPlayers()) do
+	setupPlayer(plr)
+end
+
+Players.PlayerAdded:Connect(setupPlayer)
+
+--========================
+-- ESP SYSTEM
+--========================
+
+local function addESP(plr,color)
+
+	if not plr.Character then
+		return
+	end
+
+	if plr.Character:FindFirstChild("RoleESP") then
+		plr.Character.RoleESP:Destroy()
+	end
+
+	local h = Instance.new("Highlight")
+	h.Name = "RoleESP"
+	h.FillColor = color
+	h.OutlineColor = color
+	h.FillTransparency = 0.35
+	h.OutlineTransparency = 0
+	h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	h.Parent = plr.Character
+
+end
+
+local function updateESP()
+
+	for _,plr in pairs(Players:GetPlayers()) do
+
+		if plr ~= LocalPlayer
+		and plr:FindFirstChild("RoleData")
+		and plr.Character then
+
+			local role = plr.RoleData.Role.Value
+
+			if role == "Innocent" then
+
+				addESP(plr,Color3.fromRGB(0,255,0))
+
+			elseif role == "Sheriff" then
+
+				addESP(plr,Color3.fromRGB(0,170,255))
+
+			elseif role == "Murderer" then
+
+				addESP(plr,Color3.fromRGB(255,0,0))
+
+			end
+
+		end
+
+	end
+
+end
+
+--========================
+-- AUTO SHOOT SYSTEM
+--========================
+
+local function getMurderer()
+
+	for _,plr in pairs(Players:GetPlayers()) do
+
+		if plr ~= LocalPlayer
+		and plr:FindFirstChild("RoleData")
+		and plr.Character
+		and plr.Character:FindFirstChild("Humanoid")
+		and plr.Character.Humanoid.Health > 0 then
+
+			if plr.RoleData.Role.Value == "Murderer" then
+				return plr
+			end
+
+		end
+
+	end
+
+end
+
+local function autoShoot(target)
+
+	if not target.Character then
+		return
+	end
+
+	local head = target.Character:FindFirstChild("Head")
+
+	if head then
+
+		print("AUTO SHOOT TARGET:",target.Name)
+
+		-- CUSTOM PROJECTILE / DAMAGE SYSTEM
+		-- Example raycast logic placeholder
+
+		local beam = Instance.new("Part")
+		beam.Anchored = true
+		beam.CanCollide = false
+		beam.Material = Enum.Material.Neon
+		beam.Color = Color3.fromRGB(255,255,0)
+		beam.Size = Vector3.new(0.2,0.2,(LocalPlayer.Character.Head.Position - head.Position).Magnitude)
+
+		beam.CFrame = CFrame.new(
+			LocalPlayer.Character.Head.Position,
+			head.Position
+		) * CFrame.new(0,0,-beam.Size.Z/2)
+
+		beam.Parent = workspace
+
+		task.delay(0.1,function()
+			beam:Destroy()
+		end)
+
+	end
+
+end
+
+--========================
+-- MAIN LOOP
+--========================
+
+while task.wait(1) do
+
+	updateESP()
+
+	local target = getMurderer()
+
+	if target then
+		autoShoot(target)
+	end
+
+end
